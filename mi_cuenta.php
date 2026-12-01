@@ -23,7 +23,7 @@ $mensaje = "";
 $tipoMensaje = "";
 
 // Buscar datos del cliente
-$sql = "SELECT id_cliente, nombre, telefono, correo
+$sql = "SELECT id_cliente, nombre, telefono, correo, foto_perfil
         FROM clientes
         WHERE id_usuario = :id_usuario";
 
@@ -38,7 +38,7 @@ if (!$cliente) {
     die("No se encontraron los datos del cliente.");
 }
 
-// Procesar edición individual de datos
+// Procesar cambios del perfil
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (
@@ -47,6 +47,96 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     ) {
         $mensaje = "La solicitud no es válida. Intenta nuevamente.";
         $tipoMensaje = "danger";
+
+    } elseif (($_POST["accion"] ?? "") === "actualizar_foto") {
+
+        if (!isset($_FILES["foto_perfil"]) || $_FILES["foto_perfil"]["error"] === UPLOAD_ERR_NO_FILE) {
+            $mensaje = "Selecciona una imagen antes de guardar.";
+            $tipoMensaje = "warning";
+
+        } elseif ($_FILES["foto_perfil"]["error"] !== UPLOAD_ERR_OK) {
+            $mensaje = "No se pudo recibir la imagen. Intenta nuevamente.";
+            $tipoMensaje = "danger";
+
+        } elseif ($_FILES["foto_perfil"]["size"] > 2 * 1024 * 1024) {
+            $mensaje = "La imagen no debe superar los 2 MB.";
+            $tipoMensaje = "danger";
+
+        } else {
+            $archivoTemporal = $_FILES["foto_perfil"]["tmp_name"];
+            $tiposPermitidos = [
+                "image/jpeg" => "jpg",
+                "image/png" => "png",
+                "image/webp" => "webp"
+            ];
+
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $tipoArchivo = $finfo->file($archivoTemporal);
+
+            if (!isset($tiposPermitidos[$tipoArchivo])) {
+                $mensaje = "Formato no válido. Utiliza JPG, PNG o WEBP.";
+                $tipoMensaje = "danger";
+
+            } elseif (getimagesize($archivoTemporal) === false) {
+                $mensaje = "El archivo seleccionado no es una imagen válida.";
+                $tipoMensaje = "danger";
+
+            } else {
+                $carpetaPerfiles = __DIR__ . "/uploads/perfiles";
+
+                if (!is_dir($carpetaPerfiles) && !mkdir($carpetaPerfiles, 0755, true)) {
+                    $mensaje = "No se pudo preparar la carpeta para guardar la imagen.";
+                    $tipoMensaje = "danger";
+
+                } else {
+                    $nombreArchivo = bin2hex(random_bytes(16)) . "." . $tiposPermitidos[$tipoArchivo];
+                    $rutaRelativa = "uploads/perfiles/" . $nombreArchivo;
+                    $rutaDestino = $carpetaPerfiles . "/" . $nombreArchivo;
+
+                    if (move_uploaded_file($archivoTemporal, $rutaDestino)) {
+                        try {
+                            $sql = "UPDATE clientes
+                                    SET foto_perfil = :foto_perfil
+                                    WHERE id_cliente = :id_cliente
+                                    AND id_usuario = :id_usuario";
+                            $consulta = $conexion->prepare($sql);
+                            $consulta->execute([
+                                ":foto_perfil" => $rutaRelativa,
+                                ":id_cliente" => $cliente["id_cliente"],
+                                ":id_usuario" => $_SESSION["id_usuario"]
+                            ]);
+
+                            $fotoAnterior = $cliente["foto_perfil"] ?? null;
+                            $cliente["foto_perfil"] = $rutaRelativa;
+
+                            // Eliminar la fotografía anterior si estaba dentro de la carpeta de perfiles
+                            if (
+                                $fotoAnterior &&
+                                strpos($fotoAnterior, "uploads/perfiles/") === 0
+                            ) {
+                                $rutaAnterior = __DIR__ . "/" . $fotoAnterior;
+                                if (is_file($rutaAnterior)) {
+                                    unlink($rutaAnterior);
+                                }
+                            }
+
+                            $mensaje = "Tu fotografía de perfil se actualizó correctamente.";
+                            $tipoMensaje = "success";
+
+                        } catch (PDOException $e) {
+                            if (is_file($rutaDestino)) {
+                                unlink($rutaDestino);
+                            }
+                            $mensaje = "Ocurrió un error al guardar la fotografía.";
+                            $tipoMensaje = "danger";
+                        }
+                    } else {
+                        $mensaje = "No se pudo guardar la imagen en el servidor.";
+                        $tipoMensaje = "danger";
+                    }
+                }
+            }
+        }
 
     } else {
 
@@ -222,6 +312,89 @@ $cotizaciones = $consulta->fetchAll(PDO::FETCH_ASSOC);
             <div class="col-12 col-lg-6">
                 <section class="tarjeta-perfil">
                     <h3>Mis datos personales</h3>
+
+                    <style>
+                        .foto-perfil-edr {
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            gap: 12px;
+                            margin: 20px 0 24px;
+                            text-align: center;
+                        }
+
+                        .foto-perfil-edr img,
+                        .foto-perfil-placeholder {
+                            width: 120px;
+                            height: 120px;
+                            border: 3px solid #e32636;
+                            border-radius: 50%;
+                            object-fit: cover;
+                        }
+
+                        .foto-perfil-placeholder {
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            background: #f3f3f3;
+                            color: #777;
+                            font-size: 48px;
+                        }
+
+                        .form-foto-perfil {
+                            width: 100%;
+                            max-width: 380px;
+                        }
+
+                        .form-foto-perfil .form-control {
+                            margin-bottom: 10px;
+                        }
+                    </style>
+
+                    <div class="foto-perfil-edr">
+                        <?php if (!empty($cliente["foto_perfil"])): ?>
+                            <img
+                                src="<?= htmlspecialchars($cliente["foto_perfil"], ENT_QUOTES, "UTF-8") ?>"
+                                alt="Fotografía de perfil"
+                            >
+                        <?php else: ?>
+                            <div class="foto-perfil-placeholder" aria-label="Sin fotografía de perfil">👤</div>
+                        <?php endif; ?>
+
+                        <form
+                            method="POST"
+                            action="mi_cuenta.php"
+                            enctype="multipart/form-data"
+                            class="form-foto-perfil"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>"
+                            >
+
+                            <input type="hidden" name="accion" value="actualizar_foto">
+
+                            <label for="foto_perfil" class="form-label">Fotografía de perfil</label>
+
+                            <input
+                                type="file"
+                                class="form-control"
+                                id="foto_perfil"
+                                name="foto_perfil"
+                                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                required
+                            >
+
+                            <small class="text-muted d-block mb-2">
+                                JPG, PNG o WEBP. Tamaño máximo: 2 MB.
+                            </small>
+
+                            <button type="submit" class="btn btn-dark btn-sm">
+                                Guardar fotografía
+                            </button>
+                        </form>
+                    </div>
 
                     <?php if ($mensaje !== ""): ?>
                         <div class="alert alert-<?= $tipoMensaje ?> mt-3" role="alert">
