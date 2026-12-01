@@ -1,5 +1,34 @@
 <?php
+session_start();
 require_once "conexion.php";
+
+// Verificar que haya iniciado sesión
+if (!isset($_SESSION["id_usuario"])) {
+    header("Location: login.php");
+    exit;
+}
+
+// Verificar que sea cliente
+if (($_SESSION["tipo_usuario"] ?? "") !== "cliente") {
+    header("Location: admin.php");
+    exit;
+}
+
+// Buscar datos del cliente
+$sql = "SELECT id_cliente, nombre, telefono
+        FROM clientes
+        WHERE id_usuario = :id_usuario";
+
+$consulta = $conexion->prepare($sql);
+$consulta->execute([
+    ":id_usuario" => $_SESSION["id_usuario"]
+]);
+
+$cliente = $consulta->fetch(PDO::FETCH_ASSOC);
+
+if (!$cliente) {
+    die("No se encontraron los datos de tu cuenta.");
+}
 
 $mensaje = "";
 $folioGenerado = "";
@@ -7,8 +36,6 @@ $solicitudGuardada = false;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $nombre = trim($_POST["nombre"] ?? "");
-    $telefono = trim($_POST["telefono"] ?? "");
     $vehiculo = trim($_POST["vehiculo"] ?? "");
     $anio = $_POST["anio"] ?? "";
     $servicio = $_POST["servicio"] ?? "";
@@ -16,8 +43,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $fecha = $_POST["fecha"] ?? "";
 
     if (
-        $nombre !== "" &&
-        $telefono !== "" &&
         $vehiculo !== "" &&
         $anio !== "" &&
         $servicio !== "" &&
@@ -26,18 +51,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         try {
             $conexion->beginTransaction();
 
-            // Registrar cliente
-            $sql = "INSERT INTO clientes (nombre, telefono)
-                    VALUES (:nombre, :telefono)";
-
-            $consulta = $conexion->prepare($sql);
-            $consulta->execute([
-                ":nombre" => $nombre,
-                ":telefono" => $telefono
-            ]);
-
-            $idCliente = $conexion->lastInsertId();
-
             // Registrar vehículo
             $sql = "INSERT INTO vehiculos
                     (id_cliente, marca_modelo, anio)
@@ -45,7 +58,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             $consulta = $conexion->prepare($sql);
             $consulta->execute([
-                ":cliente" => $idCliente,
+                ":cliente" => $cliente["id_cliente"],
                 ":vehiculo" => $vehiculo,
                 ":anio" => $anio
             ]);
@@ -65,7 +78,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             $consulta = $conexion->prepare($sql);
             $consulta->execute([
-                ":cliente" => $idCliente,
+                ":cliente" => $cliente["id_cliente"],
                 ":vehiculo" => $idVehiculo,
                 ":folio" => $folioGenerado,
                 ":servicio" => $servicio,
@@ -100,7 +113,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <title>Cotizador | Taller Mecánico EDR</title>
 
-    <!-- Uso Bootstrap para adaptar mi página a diferentes pantallas -->
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet"
@@ -123,12 +135,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </header>
 
     <nav>
-        <a href="index.html">Inicio</a>
+        <a href="index.php">Inicio</a>
         <a href="servicios.html">Servicios</a>
         <a href="cotizador.php">Cotizador</a>
-        <a href="seguimiento.html">Seguimiento</a>
+        <a href="seguimiento.php">Seguimiento</a>
         <a href="taller.html">Nuestro taller</a>
         <a href="contacto.html">Contacto</a>
+        <a href="mi_cuenta.php">Mi perfil</a>
+        <a href="logout.php">Cerrar sesión</a>
     </nav>
 
     <main>
@@ -173,31 +187,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         para solicitar tu cotización.
                     </p>
 
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del cliente</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            value="<?= htmlspecialchars($cliente["nombre"]) ?>"
+                            readonly
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Número de teléfono</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            value="<?= htmlspecialchars($cliente["telefono"]) ?>"
+                            readonly
+                        >
+                    </div>
+
                     <form id="formularioCotizador" method="POST" action="cotizador.php">
-
-                        <div class="campo-formulario">
-                            <label for="nombre">Nombre completo</label>
-                            <input
-                                type="text"
-                                id="nombre"
-                                name="nombre"
-                                required
-                                minlength="3"
-                                placeholder="Escribe tu nombre"
-                            >
-                        </div>
-
-                        <div class="campo-formulario">
-                            <label for="telefono">Número de teléfono</label>
-                            <input
-                                type="tel"
-                                id="telefono"
-                                name="telefono"
-                                required
-                                pattern="[0-9 +()-]{10,20}"
-                                placeholder="Ej. 773 123 4567"
-                            >
-                        </div>
 
                         <div class="campo-formulario">
                             <label for="vehiculo">Marca y modelo del automóvil</label>
@@ -207,6 +217,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 name="vehiculo"
                                 required
                                 placeholder="Ej. Volkswagen Jetta"
+                                value="<?= htmlspecialchars($_POST["vehiculo"] ?? "") ?>"
                             >
                         </div>
 
@@ -220,6 +231,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 max="2035"
                                 required
                                 placeholder="Ej. 2018"
+                                value="<?= htmlspecialchars($_POST["anio"] ?? "") ?>"
                             >
                         </div>
 
@@ -227,13 +239,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             <label for="servicio">Servicio que necesitas</label>
                             <select id="servicio" name="servicio" required>
                                 <option value="">Selecciona un servicio</option>
-                                <option value="Mecánica general">Mecánica general</option>
-                                <option value="Afinación de motor">Afinación de motor</option>
-                                <option value="Servicio eléctrico">Servicio eléctrico</option>
-                                <option value="Suspensión">Suspensión</option>
-                                <option value="Revisión de aceite y frenos">Revisión de aceite y frenos</option>
-                                <option value="Mantenimiento preventivo">Mantenimiento preventivo</option>
-                                <option value="Otro servicio">Otro servicio</option>
+                                <?php
+                                $servicios = [
+                                    "Mecánica general",
+                                    "Afinación de motor",
+                                    "Servicio eléctrico",
+                                    "Suspensión",
+                                    "Revisión de aceite y frenos",
+                                    "Mantenimiento preventivo",
+                                    "Otro servicio"
+                                ];
+
+                                foreach ($servicios as $opcion):
+                                ?>
+                                    <option
+                                        value="<?= htmlspecialchars($opcion) ?>"
+                                        <?= ($_POST["servicio"] ?? "") === $opcion ? "selected" : "" ?>
+                                    >
+                                        <?= htmlspecialchars($opcion) ?>
+                                    </option>
+                                <?php endforeach; ?>
                             </select>
                         </div>
 
@@ -246,30 +271,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 required
                                 minlength="10"
                                 placeholder="Describe qué le sucede a tu automóvil o qué servicio necesitas"
-                            ></textarea>
+                            ><?= htmlspecialchars($_POST["descripcion"] ?? "") ?></textarea>
                         </div>
 
                         <div class="campo-formulario">
                             <label for="fecha">Fecha preferida para llevar tu vehículo</label>
-                            <input type="date" id="fecha" name="fecha">
+                            <input
+                                type="date"
+                                id="fecha"
+                                name="fecha"
+                                value="<?= htmlspecialchars($_POST["fecha"] ?? "") ?>"
+                            >
                         </div>
 
                         <button type="submit">Solicitar cotización</button>
 
                         <?php if ($solicitudGuardada): ?>
+
                             <div class="alert alert-success mt-3">
                                 <h4>¡Solicitud registrada!</h4>
-
-                                <p><?php echo htmlspecialchars($mensaje); ?></p>
+                                <p><?= htmlspecialchars($mensaje) ?></p>
 
                                 <p>
                                     Tu folio de seguimiento es:
-                                    <strong>
-                                        <?php echo htmlspecialchars($folioGenerado); ?>
-                                    </strong>
+                                    <strong><?= htmlspecialchars($folioGenerado) ?></strong>
                                 </p>
 
-                                <a href="seguimiento.html" class="btn btn-success">
+                                <a href="seguimiento.php" class="btn btn-success">
                                     Consultar seguimiento
                                 </a>
                             </div>
@@ -277,7 +305,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         <?php elseif ($mensaje !== ""): ?>
 
                             <div class="alert alert-danger mt-3">
-                                <?php echo htmlspecialchars($mensaje); ?>
+                                <?= htmlspecialchars($mensaje) ?>
                             </div>
 
                         <?php endif; ?>

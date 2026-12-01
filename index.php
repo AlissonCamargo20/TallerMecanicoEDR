@@ -1,3 +1,10 @@
+<?php
+session_start();
+
+$sesionIniciada = isset($_SESSION["id_usuario"]);
+$tipoUsuario = $_SESSION["tipo_usuario"] ?? "";
+?>
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,7 +14,6 @@
 
     <title>Inicio | Taller Mecánico EDR</title>
 
-    <!-- Uso Bootstrap para adaptar mi página a diferentes pantallas -->
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet"
@@ -30,12 +36,29 @@
     </header>
 
     <nav>
-        <a href="index.html">Inicio</a>
+        <a href="index.php">Inicio</a>
         <a href="servicios.html">Servicios</a>
-        <a href="cotizador.html">Cotizador</a>
-        <a href="seguimiento.html">Seguimiento</a>
+        <a href="cotizador.php">Cotizador</a>
+        <a href="seguimiento.php">Seguimiento</a>
         <a href="taller.html">Nuestro taller</a>
         <a href="contacto.html">Contacto</a>
+
+        <?php if ($sesionIniciada && $tipoUsuario === "admin"): ?>
+
+            <a href="admin.php">Panel administrativo</a>
+            <a href="logout.php">Cerrar sesión</a>
+
+        <?php elseif ($sesionIniciada && $tipoUsuario === "cliente"): ?>
+
+            <a href="mi_cuenta.php">Mi perfil</a>
+            <a href="logout.php">Cerrar sesión</a>
+
+        <?php else: ?>
+
+            <a href="login.php">Iniciar sesión</a>
+            <a href="registro.php">Registrarse</a>
+
+        <?php endif; ?>
     </nav>
 
     <main>
@@ -52,7 +75,7 @@
                         para cuidar lo que te mueve.
                     </p>
 
-                    <a href="cotizador.html" class="boton-inicio">
+                    <a href="cotizador.php" class="boton-inicio">
                         Solicitar cotización
                     </a>
                 </div>
@@ -121,7 +144,7 @@
                         para tu próximo servicio.
                     </p>
 
-                    <a href="cotizador.html" class="boton-inicio">
+                    <a href="cotizador.php" class="boton-inicio">
                         Cotiza tu servicio
                     </a>
 

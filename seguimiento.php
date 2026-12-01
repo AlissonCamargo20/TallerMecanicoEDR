@@ -1,5 +1,34 @@
 <?php
+session_start();
 require_once "conexion.php";
+
+// Verificar que haya iniciado sesión
+if (!isset($_SESSION["id_usuario"])) {
+    header("Location: login.php");
+    exit;
+}
+
+// Verificar que sea cliente
+if (($_SESSION["tipo_usuario"] ?? "") !== "cliente") {
+    header("Location: admin.php");
+    exit;
+}
+
+// Buscar cliente
+$sql = "SELECT id_cliente
+        FROM clientes
+        WHERE id_usuario = :id_usuario";
+
+$consulta = $conexion->prepare($sql);
+$consulta->execute([
+    ":id_usuario" => $_SESSION["id_usuario"]
+]);
+
+$cliente = $consulta->fetch(PDO::FETCH_ASSOC);
+
+if (!$cliente) {
+    die("No se encontraron los datos de tu cuenta.");
+}
 
 $resultado = null;
 $mensaje = "";
@@ -23,17 +52,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 INNER JOIN vehiculos v
                     ON c.id_vehiculo = v.id_vehiculo
                 WHERE c.folio = :folio
+                AND c.id_cliente = :id_cliente
                 LIMIT 1";
 
         $consulta = $conexion->prepare($sql);
         $consulta->execute([
-            ":folio" => $folioBuscado
+            ":folio" => $folioBuscado,
+            ":id_cliente" => $cliente["id_cliente"]
         ]);
 
         $resultado = $consulta->fetch(PDO::FETCH_ASSOC);
 
         if (!$resultado) {
-            $mensaje = "No encontramos ese folio. Verifica que esté escrito correctamente.";
+            $mensaje = "No encontramos ese folio en tus solicitudes. Verifica que esté escrito correctamente.";
         }
 
     } else {
@@ -51,7 +82,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <title>Seguimiento | Taller Mecánico EDR</title>
 
-    <!-- Uso Bootstrap para adaptar mi página a diferentes pantallas -->
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet"
@@ -74,12 +104,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </header>
 
     <nav>
-        <a href="index.html">Inicio</a>
+        <a href="index.php">Inicio</a>
         <a href="servicios.html">Servicios</a>
         <a href="cotizador.php">Cotizador</a>
         <a href="seguimiento.php">Seguimiento</a>
         <a href="taller.html">Nuestro taller</a>
         <a href="contacto.html">Contacto</a>
+        <a href="mi_cuenta.php">Mi perfil</a>
+        <a href="logout.php">Cerrar sesión</a>
     </nav>
 
     <main>
@@ -134,7 +166,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 name="folio"
                                 required
                                 placeholder="Ej. EDR-2F398C1D"
-                                value="<?php echo htmlspecialchars($folioBuscado); ?>"
+                                value="<?= htmlspecialchars($folioBuscado) ?>"
                             >
                         </div>
 
@@ -149,33 +181,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                             <p>
                                 <strong>Folio:</strong>
-                                <?php echo htmlspecialchars($resultado["folio"]); ?>
+                                <?= htmlspecialchars($resultado["folio"]) ?>
                             </p>
 
                             <p>
                                 <strong>Vehículo:</strong>
-                                <?php echo htmlspecialchars($resultado["marca_modelo"]); ?>
-                                (<?php echo htmlspecialchars($resultado["anio"]); ?>)
+                                <?= htmlspecialchars($resultado["marca_modelo"]) ?>
+                                (<?= htmlspecialchars($resultado["anio"]) ?>)
                             </p>
 
                             <p>
                                 <strong>Servicio:</strong>
-                                <?php echo htmlspecialchars($resultado["servicio"]); ?>
+                                <?= htmlspecialchars($resultado["servicio"]) ?>
                             </p>
 
                             <p>
                                 <strong>Descripción:</strong>
-                                <?php echo htmlspecialchars($resultado["descripcion"]); ?>
+                                <?= htmlspecialchars($resultado["descripcion"]) ?>
                             </p>
 
                             <p>
                                 <strong>Estado actual:</strong>
-                                <?php echo htmlspecialchars($resultado["estado"]); ?>
+                                <?= htmlspecialchars($resultado["estado"]) ?>
                             </p>
 
                             <p class="mb-0">
                                 <strong>Fecha de solicitud:</strong>
-                                <?php echo htmlspecialchars($resultado["fecha_solicitud"]); ?>
+                                <?= htmlspecialchars($resultado["fecha_solicitud"]) ?>
                             </p>
 
                         </div>
@@ -183,7 +215,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     <?php elseif ($mensaje !== ""): ?>
 
                         <div class="alert alert-danger mt-3" id="resultadoSeguimiento">
-                            <?php echo htmlspecialchars($mensaje); ?>
+                            <?= htmlspecialchars($mensaje) ?>
                         </div>
 
                     <?php endif; ?>
