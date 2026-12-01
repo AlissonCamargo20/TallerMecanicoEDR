@@ -1,3 +1,47 @@
+<?php
+require_once "conexion.php";
+
+$resultado = null;
+$mensaje = "";
+$folioBuscado = "";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $folioBuscado = strtoupper(trim($_POST["folio"] ?? ""));
+
+    if ($folioBuscado !== "") {
+
+        $sql = "SELECT
+                    c.folio,
+                    c.servicio,
+                    c.descripcion,
+                    c.fecha_solicitud,
+                    c.estado,
+                    v.marca_modelo,
+                    v.anio
+                FROM cotizaciones c
+                INNER JOIN vehiculos v
+                    ON c.id_vehiculo = v.id_vehiculo
+                WHERE c.folio = :folio
+                LIMIT 1";
+
+        $consulta = $conexion->prepare($sql);
+        $consulta->execute([
+            ":folio" => $folioBuscado
+        ]);
+
+        $resultado = $consulta->fetch(PDO::FETCH_ASSOC);
+
+        if (!$resultado) {
+            $mensaje = "No encontramos ese folio. Verifica que esté escrito correctamente.";
+        }
+
+    } else {
+        $mensaje = "Ingresa tu número de folio.";
+    }
+}
+?>
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -32,8 +76,8 @@
     <nav>
         <a href="index.html">Inicio</a>
         <a href="servicios.html">Servicios</a>
-        <a href="cotizador.html">Cotizador</a>
-        <a href="seguimiento.html">Seguimiento</a>
+        <a href="cotizador.php">Cotizador</a>
+        <a href="seguimiento.php">Seguimiento</a>
         <a href="taller.html">Nuestro taller</a>
         <a href="contacto.html">Contacto</a>
     </nav>
@@ -77,10 +121,11 @@
                     <h2>Consulta tu folio</h2>
                     <p>
                         Ingresa el número de seguimiento que recibiste
-                        en el taller.
+                        al solicitar tu cotización.
                     </p>
 
-                    <form id="formularioSeguimiento">
+                    <form id="formularioSeguimiento" method="POST" action="seguimiento.php">
+
                         <div class="campo-formulario">
                             <label for="folio">Número de folio</label>
                             <input
@@ -88,54 +133,63 @@
                                 id="folio"
                                 name="folio"
                                 required
-                                placeholder="Ej. EDR-001"
+                                placeholder="Ej. EDR-2F398C1D"
+                                value="<?php echo htmlspecialchars($folioBuscado); ?>"
                             >
                         </div>
 
                         <button type="submit">Consultar estado</button>
                     </form>
 
-                    <div id="resultadoSeguimiento" aria-live="polite"></div>
+                    <?php if ($resultado): ?>
+
+                        <div class="alert alert-success mt-4" id="resultadoSeguimiento">
+
+                            <h3>¡Encontramos tu solicitud!</h3>
+
+                            <p>
+                                <strong>Folio:</strong>
+                                <?php echo htmlspecialchars($resultado["folio"]); ?>
+                            </p>
+
+                            <p>
+                                <strong>Vehículo:</strong>
+                                <?php echo htmlspecialchars($resultado["marca_modelo"]); ?>
+                                (<?php echo htmlspecialchars($resultado["anio"]); ?>)
+                            </p>
+
+                            <p>
+                                <strong>Servicio:</strong>
+                                <?php echo htmlspecialchars($resultado["servicio"]); ?>
+                            </p>
+
+                            <p>
+                                <strong>Descripción:</strong>
+                                <?php echo htmlspecialchars($resultado["descripcion"]); ?>
+                            </p>
+
+                            <p>
+                                <strong>Estado actual:</strong>
+                                <?php echo htmlspecialchars($resultado["estado"]); ?>
+                            </p>
+
+                            <p class="mb-0">
+                                <strong>Fecha de solicitud:</strong>
+                                <?php echo htmlspecialchars($resultado["fecha_solicitud"]); ?>
+                            </p>
+
+                        </div>
+
+                    <?php elseif ($mensaje !== ""): ?>
+
+                        <div class="alert alert-danger mt-3" id="resultadoSeguimiento">
+                            <?php echo htmlspecialchars($mensaje); ?>
+                        </div>
+
+                    <?php endif; ?>
+
                 </div>
 
-            </div>
-        </section>
-
-        <section class="ejemplos-seguimiento container">
-            <h2>Folios de demostración</h2>
-            <p>
-                Prueba el funcionamiento de la página con estos
-                registros ficticios.
-            </p>
-
-            <div class="lista-folios">
-                <div class="row g-4">
-
-                    <div class="col-12 col-md-6 col-lg-4">
-                        <article class="h-100">
-                            <h3>EDR-001</h3>
-                            <p>Mini Cooper</p>
-                            <span>En diagnóstico</span>
-                        </article>
-                    </div>
-
-                    <div class="col-12 col-md-6 col-lg-4">
-                        <article class="h-100">
-                            <h3>EDR-002</h3>
-                            <p>Volkswagen Sedán</p>
-                            <span>En reparación</span>
-                        </article>
-                    </div>
-
-                    <div class="col-12 col-md-6 col-lg-4">
-                        <article class="h-100">
-                            <h3>EDR-003</h3>
-                            <p>Ford Fiesta</p>
-                            <span>Listo para entregar</span>
-                        </article>
-                    </div>
-
-                </div>
             </div>
         </section>
 
@@ -150,7 +204,6 @@
         <p>Pasión por la mecánica, compromiso con las personas.</p>
     </footer>
 
-    <script src="script.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>

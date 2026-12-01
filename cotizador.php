@@ -1,3 +1,96 @@
+<?php
+require_once "conexion.php";
+
+$mensaje = "";
+$folioGenerado = "";
+$solicitudGuardada = false;
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $nombre = trim($_POST["nombre"] ?? "");
+    $telefono = trim($_POST["telefono"] ?? "");
+    $vehiculo = trim($_POST["vehiculo"] ?? "");
+    $anio = $_POST["anio"] ?? "";
+    $servicio = $_POST["servicio"] ?? "";
+    $descripcion = trim($_POST["descripcion"] ?? "");
+    $fecha = $_POST["fecha"] ?? "";
+
+    if (
+        $nombre !== "" &&
+        $telefono !== "" &&
+        $vehiculo !== "" &&
+        $anio !== "" &&
+        $servicio !== "" &&
+        $descripcion !== ""
+    ) {
+        try {
+            $conexion->beginTransaction();
+
+            // Registrar cliente
+            $sql = "INSERT INTO clientes (nombre, telefono)
+                    VALUES (:nombre, :telefono)";
+
+            $consulta = $conexion->prepare($sql);
+            $consulta->execute([
+                ":nombre" => $nombre,
+                ":telefono" => $telefono
+            ]);
+
+            $idCliente = $conexion->lastInsertId();
+
+            // Registrar vehículo
+            $sql = "INSERT INTO vehiculos
+                    (id_cliente, marca_modelo, anio)
+                    VALUES (:cliente, :vehiculo, :anio)";
+
+            $consulta = $conexion->prepare($sql);
+            $consulta->execute([
+                ":cliente" => $idCliente,
+                ":vehiculo" => $vehiculo,
+                ":anio" => $anio
+            ]);
+
+            $idVehiculo = $conexion->lastInsertId();
+
+            // Generar folio
+            $folioGenerado = "EDR-" . strtoupper(bin2hex(random_bytes(4)));
+
+            // Registrar cotización
+            $sql = "INSERT INTO cotizaciones
+                    (id_cliente, id_vehiculo, folio, servicio,
+                    descripcion, fecha_preferida)
+                    VALUES
+                    (:cliente, :vehiculo, :folio, :servicio,
+                    :descripcion, :fecha)";
+
+            $consulta = $conexion->prepare($sql);
+            $consulta->execute([
+                ":cliente" => $idCliente,
+                ":vehiculo" => $idVehiculo,
+                ":folio" => $folioGenerado,
+                ":servicio" => $servicio,
+                ":descripcion" => $descripcion,
+                ":fecha" => $fecha !== "" ? $fecha : null
+            ]);
+
+            $conexion->commit();
+
+            $solicitudGuardada = true;
+            $mensaje = "Tu solicitud se guardó correctamente.";
+
+        } catch (Exception $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+
+            $mensaje = "No fue posible guardar tu solicitud. Intenta nuevamente.";
+        }
+    } else {
+        $mensaje = "Completa todos los campos obligatorios.";
+    }
+}
+?>
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -32,7 +125,7 @@
     <nav>
         <a href="index.html">Inicio</a>
         <a href="servicios.html">Servicios</a>
-        <a href="cotizador.html">Cotizador</a>
+        <a href="cotizador.php">Cotizador</a>
         <a href="seguimiento.html">Seguimiento</a>
         <a href="taller.html">Nuestro taller</a>
         <a href="contacto.html">Contacto</a>
@@ -80,7 +173,8 @@
                         para solicitar tu cotización.
                     </p>
 
-                    <form id="formularioCotizador">
+                    <form id="formularioCotizador" method="POST" action="cotizador.php">
+
                         <div class="campo-formulario">
                             <label for="nombre">Nombre completo</label>
                             <input
@@ -123,7 +217,7 @@
                                 id="anio"
                                 name="anio"
                                 min="1950"
-                                max="2026"
+                                max="2035"
                                 required
                                 placeholder="Ej. 2018"
                             >
@@ -160,8 +254,34 @@
                             <input type="date" id="fecha" name="fecha">
                         </div>
 
-                        <button type="submit">Solicitar cotización por WhatsApp</button>
-                        <p id="mensajeCotizador" aria-live="polite"></p>
+                        <button type="submit">Solicitar cotización</button>
+
+                        <?php if ($solicitudGuardada): ?>
+                            <div class="alert alert-success mt-3">
+                                <h4>¡Solicitud registrada!</h4>
+
+                                <p><?php echo htmlspecialchars($mensaje); ?></p>
+
+                                <p>
+                                    Tu folio de seguimiento es:
+                                    <strong>
+                                        <?php echo htmlspecialchars($folioGenerado); ?>
+                                    </strong>
+                                </p>
+
+                                <a href="seguimiento.html" class="btn btn-success">
+                                    Consultar seguimiento
+                                </a>
+                            </div>
+
+                        <?php elseif ($mensaje !== ""): ?>
+
+                            <div class="alert alert-danger mt-3">
+                                <?php echo htmlspecialchars($mensaje); ?>
+                            </div>
+
+                        <?php endif; ?>
+
                     </form>
                 </div>
 
