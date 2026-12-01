@@ -40,8 +40,8 @@ if ($sesionIniciada && $tipoUsuario === "admin") {
         <a href="servicios.php">Servicios</a>
         <a href="cotizador.php">Cotizador</a>
         <a href="seguimiento.php">Seguimiento</a>
-        <a href="taller.html">Nuestro taller</a>
-        <a href="contacto.html">Contacto</a>
+        <a href="taller.php">Nuestro taller</a>
+        <a href="contacto.php">Contacto</a>
 
         <?php if ($sesionIniciada && $tipoUsuario === "cliente"): ?>
 
@@ -71,8 +71,29 @@ if ($sesionIniciada && $tipoUsuario === "admin") {
 
         <?php else: ?>
 
-            <a href="login.php">Iniciar sesión</a>
-            <a href="registro.php">Registrarse</a>
+            <div class="dropdown nav-cuenta">
+                <button
+                    class="btn dropdown-toggle boton-cuenta"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                >
+                    Mi cuenta
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a class="dropdown-item" href="login.php">
+                            Iniciar sesión
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="registro.php">
+                            Registrarse
+                        </a>
+                    </li>
+                </ul>
+            </div>
 
         <?php endif; ?>
     </nav>

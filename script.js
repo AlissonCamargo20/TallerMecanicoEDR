@@ -14,7 +14,3 @@ if (formularioCotizador) {
         campoFecha.min = anio + "-" + mes + "-" + dia;
     }
 }
-
-/* Seguimiento */
-
-// El seguimiento se conectará posteriormente con la base de datos.

@@ -56,8 +56,30 @@ $_SESSION["usuario"] = $administrador["usuario"];
     <nav>
         <a href="index.php">Inicio</a>
         <a href="admin.php">Cotizaciones</a>
-        <a href="perfil_admin.php">Mi perfil</a>
-        <a href="logout.php">Cerrar sesión</a>
+
+        <div class="dropdown nav-cuenta">
+            <button
+                class="btn dropdown-toggle boton-cuenta"
+                type="button"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+            >
+                Mi perfil
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item" href="perfil_admin.php">
+                        Ver mi perfil
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="logout.php">
+                        Cerrar sesión
+                    </a>
+                </li>
+            </ul>
+        </div>
     </nav>
 
     <main class="perfil-admin-contenido container">

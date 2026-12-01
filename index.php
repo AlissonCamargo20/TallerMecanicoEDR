@@ -71,8 +71,8 @@ $vistaCliente = $sesionIniciada && $tipoUsuario === "cliente";
             <a href="servicios.php">Servicios</a>
             <a href="cotizador.php">Cotizador</a>
             <a href="seguimiento.php">Seguimiento</a>
-            <a href="taller.html">Nuestro taller</a>
-            <a href="contacto.html">Contacto</a>
+            <a href="taller.php">Nuestro taller</a>
+            <a href="contacto.php">Contacto</a>
 
             <div class="dropdown nav-cuenta">
                 <button class="btn dropdown-toggle boton-cuenta"
@@ -101,10 +101,30 @@ $vistaCliente = $sesionIniciada && $tipoUsuario === "cliente";
             <a href="servicios.php">Servicios</a>
             <a href="cotizador.php">Cotizador</a>
             <a href="seguimiento.php">Seguimiento</a>
-            <a href="taller.html">Nuestro taller</a>
-            <a href="contacto.html">Contacto</a>
-            <a href="login.php">Iniciar sesión</a>
-            <a href="registro.php">Registrarse</a>
+            <a href="taller.php">Nuestro taller</a>
+            <a href="contacto.php">Contacto</a>
+
+            <div class="dropdown nav-cuenta">
+                <button class="btn dropdown-toggle boton-cuenta"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                    Mi cuenta
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a class="dropdown-item" href="login.php">
+                            Iniciar sesión
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="registro.php">
+                            Registrarse
+                        </a>
+                    </li>
+                </ul>
+            </div>
 
         <?php endif; ?>
     </nav>
@@ -192,7 +212,7 @@ $vistaCliente = $sesionIniciada && $tipoUsuario === "cliente";
                             la responsabilidad y el trato cercano con cada cliente.
                         </p>
 
-                        <a href="taller.html" class="enlace-inicio">
+                        <a href="taller.php" class="enlace-inicio">
                             Conoce nuestra historia →
                         </a>
 

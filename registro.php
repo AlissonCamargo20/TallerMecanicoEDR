@@ -5,8 +5,15 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Si ya inició sesión, dirigirlo a su panel
 if (isset($_SESSION["id_usuario"])) {
-    header("Location: mi_cuenta.php");
+
+    if (($_SESSION["tipo_usuario"] ?? "") === "admin") {
+        header("Location: admin.php");
+    } else {
+        header("Location: mi_cuenta.php");
+    }
+
     exit;
 }
 
@@ -237,7 +244,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 </p>
 
                 <p class="text-center">
-                    <a href="index.html">Volver al inicio</a>
+                    <a href="index.php">Volver al inicio</a>
                 </p>
 
             </div>

@@ -103,8 +103,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <a href="servicios.php">Servicios</a>
         <a href="cotizador.php">Cotizador</a>
         <a href="seguimiento.php">Seguimiento</a>
-        <a href="taller.html">Nuestro taller</a>
-        <a href="contacto.html">Contacto</a>
+        <a href="taller.php">Nuestro taller</a>
+        <a href="contacto.php">Contacto</a>
 
         <div class="dropdown nav-cuenta">
             <button

@@ -76,8 +76,29 @@ if ($sesionIniciada && $tipoUsuario === "admin") {
 
         <?php else: ?>
 
-            <a href="login.php">Iniciar sesión</a>
-            <a href="registro.php">Registrarse</a>
+            <div class="dropdown nav-cuenta">
+                <button
+                    class="btn dropdown-toggle boton-cuenta"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                >
+                    Mi cuenta
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a class="dropdown-item" href="login.php">
+                            Iniciar sesión
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="registro.php">
+                            Registrarse
+                        </a>
+                    </li>
+                </ul>
+            </div>
 
         <?php endif; ?>
     </nav>

@@ -139,7 +139,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 </p>
 
                 <p class="text-center">
-                    <a href="index.html">Volver al inicio</a>
+                    <a href="index.php">Volver al inicio</a>
                 </p>
 
             </div>

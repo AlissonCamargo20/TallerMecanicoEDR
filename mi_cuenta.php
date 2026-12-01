@@ -72,13 +72,35 @@ $cotizaciones = $consulta->fetchAll(PDO::FETCH_ASSOC);
 
     <nav>
         <a href="index.php">Inicio</a>
-        <a href="servicios.html">Servicios</a>
+        <a href="servicios.php">Servicios</a>
         <a href="cotizador.php">Cotizador</a>
         <a href="seguimiento.php">Seguimiento</a>
-        <a href="taller.html">Nuestro taller</a>
-        <a href="contacto.html">Contacto</a>
-        <a href="mi_cuenta.php">Mi perfil</a>
-        <a href="logout.php">Cerrar sesión</a>
+        <a href="taller.php">Nuestro taller</a>
+        <a href="contacto.php">Contacto</a>
+
+        <div class="dropdown nav-cuenta">
+            <button
+                class="btn dropdown-toggle boton-cuenta"
+                type="button"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+            >
+                Mi perfil
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item" href="mi_cuenta.php">
+                        Ver mi perfil
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="logout.php">
+                        Cerrar sesión
+                    </a>
+                </li>
+            </ul>
+        </div>
     </nav>
 
     <main class="perfil-contenido container">
