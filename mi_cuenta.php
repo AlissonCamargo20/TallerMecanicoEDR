@@ -14,8 +14,16 @@ if (($_SESSION["tipo_usuario"] ?? "") !== "cliente") {
     exit;
 }
 
+// Crear token de seguridad
+if (empty($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$mensaje = "";
+$tipoMensaje = "";
+
 // Buscar datos del cliente
-$sql = "SELECT id_cliente, nombre, telefono
+$sql = "SELECT id_cliente, nombre, telefono, correo
         FROM clientes
         WHERE id_usuario = :id_usuario";
 
@@ -28,6 +36,102 @@ $cliente = $consulta->fetch(PDO::FETCH_ASSOC);
 
 if (!$cliente) {
     die("No se encontraron los datos del cliente.");
+}
+
+// Procesar edición individual de datos
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    if (
+        !isset($_POST["csrf_token"]) ||
+        !hash_equals($_SESSION["csrf_token"], $_POST["csrf_token"])
+    ) {
+        $mensaje = "La solicitud no es válida. Intenta nuevamente.";
+        $tipoMensaje = "danger";
+
+    } else {
+
+        $campo = $_POST["campo"] ?? "";
+        $valor = trim($_POST["valor"] ?? "");
+
+        $camposPermitidos = ["nombre", "telefono", "correo"];
+
+        if (!in_array($campo, $camposPermitidos, true)) {
+            $mensaje = "El campo seleccionado no es válido.";
+            $tipoMensaje = "danger";
+
+        } elseif ($campo === "nombre" && $valor === "") {
+            $mensaje = "El nombre no puede estar vacío.";
+            $tipoMensaje = "danger";
+
+        } elseif ($campo === "telefono" && $valor === "") {
+            $mensaje = "El teléfono no puede estar vacío.";
+            $tipoMensaje = "danger";
+
+        } elseif (
+            ($campo === "nombre" && strlen($valor) > 100) ||
+            ($campo === "telefono" && strlen($valor) > 20) ||
+            ($campo === "correo" && strlen($valor) > 100)
+        ) {
+            $mensaje = "El dato supera la longitud permitida.";
+            $tipoMensaje = "danger";
+
+        } elseif (
+            $campo === "correo" &&
+            $valor !== "" &&
+            !filter_var($valor, FILTER_VALIDATE_EMAIL)
+        ) {
+            $mensaje = "Ingresa un correo electrónico válido.";
+            $tipoMensaje = "danger";
+
+        } else {
+
+            try {
+                $conexion->beginTransaction();
+
+                // Actualizar el dato seleccionado
+                $sql = "UPDATE clientes
+                        SET $campo = :valor
+                        WHERE id_cliente = :id_cliente
+                        AND id_usuario = :id_usuario";
+
+                $consulta = $conexion->prepare($sql);
+                $consulta->execute([
+                    ":valor" => $valor !== "" ? $valor : null,
+                    ":id_cliente" => $cliente["id_cliente"],
+                    ":id_usuario" => $_SESSION["id_usuario"]
+                ]);
+
+                // Sincronizar el nombre en la tabla de usuarios
+                if ($campo === "nombre") {
+                    $sql = "UPDATE usuarios
+                            SET nombre = :nombre
+                            WHERE id_usuario = :id_usuario";
+
+                    $consulta = $conexion->prepare($sql);
+                    $consulta->execute([
+                        ":nombre" => $valor,
+                        ":id_usuario" => $_SESSION["id_usuario"]
+                    ]);
+                }
+
+                $conexion->commit();
+
+                $cliente[$campo] = $valor;
+
+                $mensaje = "Tus datos se actualizaron correctamente.";
+                $tipoMensaje = "success";
+
+            } catch (PDOException $e) {
+
+                if ($conexion->inTransaction()) {
+                    $conexion->rollBack();
+                }
+
+                $mensaje = "Ocurrió un error al actualizar tus datos.";
+                $tipoMensaje = "danger";
+            }
+        }
+    }
 }
 
 // Buscar cotizaciones
@@ -119,20 +223,118 @@ $cotizaciones = $consulta->fetchAll(PDO::FETCH_ASSOC);
                 <section class="tarjeta-perfil">
                     <h3>Mis datos personales</h3>
 
-                    <div class="dato-perfil">
-                        <strong>Nombre completo</strong>
-                        <span><?= htmlspecialchars($cliente["nombre"]) ?></span>
-                    </div>
+                    <?php if ($mensaje !== ""): ?>
+                        <div class="alert alert-<?= $tipoMensaje ?> mt-3" role="alert">
+                            <?= htmlspecialchars($mensaje) ?>
+                        </div>
+                    <?php endif; ?>
 
-                    <div class="dato-perfil">
-                        <strong>Número de teléfono</strong>
-                        <span><?= htmlspecialchars($cliente["telefono"]) ?></span>
-                    </div>
+                    <?php
+                    $datosPersonales = [
+                        "nombre" => [
+                            "titulo" => "Nombre completo",
+                            "valor" => $cliente["nombre"],
+                            "tipo" => "text",
+                            "max" => 100,
+                            "placeholder" => "Escribe tu nombre completo"
+                        ],
+                        "telefono" => [
+                            "titulo" => "Número de teléfono",
+                            "valor" => $cliente["telefono"],
+                            "tipo" => "tel",
+                            "max" => 20,
+                            "placeholder" => "Escribe tu teléfono"
+                        ],
+                        "correo" => [
+                            "titulo" => "Correo electrónico",
+                            "valor" => $cliente["correo"] ?? "",
+                            "tipo" => "email",
+                            "max" => 100,
+                            "placeholder" => "Escribe tu correo electrónico"
+                        ]
+                    ];
+                    ?>
+
+                    <?php foreach ($datosPersonales as $campo => $dato): ?>
+
+                        <div class="dato-perfil dato-editable">
+
+                            <div class="dato-informacion">
+                                <strong><?= htmlspecialchars($dato["titulo"]) ?></strong>
+
+                                <span id="valor-<?= $campo ?>">
+                                    <?= htmlspecialchars($dato["valor"] !== "" ? $dato["valor"] : "No registrado") ?>
+                                </span>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="boton-editar"
+                                aria-label="Editar <?= htmlspecialchars($dato["titulo"]) ?>"
+                                title="Editar"
+                                onclick="editarDato('<?= $campo ?>')"
+                            >
+                                ✎
+                            </button>
+
+                            <form
+                                method="POST"
+                                action="mi_cuenta.php"
+                                class="formulario-edicion"
+                                id="form-<?= $campo ?>"
+                                hidden
+                            >
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="campo"
+                                    value="<?= $campo ?>"
+                                >
+
+                                <label for="input-<?= $campo ?>" class="form-label">
+                                    <?= htmlspecialchars($dato["titulo"]) ?>
+                                </label>
+
+                                <input
+                                    type="<?= $dato["tipo"] ?>"
+                                    class="form-control"
+                                    id="input-<?= $campo ?>"
+                                    name="valor"
+                                    maxlength="<?= $dato["max"] ?>"
+                                    placeholder="<?= htmlspecialchars($dato["placeholder"]) ?>"
+                                    value="<?= htmlspecialchars($dato["valor"]) ?>"
+                                    <?= $campo !== "correo" ? "required" : "" ?>
+                                >
+
+                                <div class="botones-edicion">
+                                    <button type="submit" class="btn btn-dark btn-sm">
+                                        Guardar
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-secondary btn-sm"
+                                        onclick="cancelarEdicion('<?= $campo ?>')"
+                                    >
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </form>
+
+                        </div>
+
+                    <?php endforeach; ?>
 
                     <div class="dato-perfil">
                         <strong>Nombre de usuario</strong>
                         <span><?= htmlspecialchars($_SESSION["usuario"]) ?></span>
                     </div>
+
                 </section>
             </div>
 
@@ -274,6 +476,40 @@ $cotizaciones = $consulta->fetchAll(PDO::FETCH_ASSOC);
 
         <p>Pasión por la mecánica, compromiso con las personas.</p>
     </footer>
+
+    <script>
+        function editarDato(campo) {
+            document.querySelectorAll(".formulario-edicion").forEach(formulario => {
+                formulario.hidden = true;
+            });
+
+            document.querySelectorAll(".dato-informacion").forEach(dato => {
+                dato.hidden = false;
+            });
+
+            document.querySelectorAll(".boton-editar").forEach(boton => {
+                boton.hidden = false;
+            });
+
+            const formulario = document.getElementById("form-" + campo);
+            const contenedor = formulario.closest(".dato-perfil");
+
+            contenedor.querySelector(".dato-informacion").hidden = true;
+            contenedor.querySelector(".boton-editar").hidden = true;
+
+            formulario.hidden = false;
+            formulario.querySelector("input[name='valor']").focus();
+        }
+
+        function cancelarEdicion(campo) {
+            const formulario = document.getElementById("form-" + campo);
+            const contenedor = formulario.closest(".dato-perfil");
+
+            formulario.hidden = true;
+            contenedor.querySelector(".dato-informacion").hidden = false;
+            contenedor.querySelector(".boton-editar").hidden = false;
+        }
+    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
