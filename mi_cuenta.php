@@ -9,7 +9,7 @@ if (!isset($_SESSION["id_usuario"])) {
 }
 
 // Verificar que sea cliente
-if ($_SESSION["tipo_usuario"] !== "cliente") {
+if (($_SESSION["tipo_usuario"] ?? "") !== "cliente") {
     header("Location: admin.php");
     exit;
 }
@@ -30,7 +30,7 @@ if (!$cliente) {
     die("No se encontraron los datos del cliente.");
 }
 
-// Buscar sus cotizaciones
+// Buscar cotizaciones
 $sql = "SELECT c.folio, c.servicio, c.descripcion,
                c.fecha_preferida, c.fecha_solicitud, c.estado,
                v.marca_modelo, v.anio, v.placas
@@ -52,95 +52,208 @@ $cotizaciones = $consulta->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mi cuenta | Taller Mecánico EDR</title>
+
+    <title>Mi perfil | Taller Mecánico EDR</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <div class="container py-5">
+    <header>
+        <img src="img/logoEDR.png" alt="Logo de Taller Mecánico EDR">
+        <h1>Taller Mecánico EDR</h1>
+        <p>Pasión por la mecánica, compromiso con las personas.</p>
+    </header>
 
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1>Mi cuenta</h1>
-            <a href="logout.php" class="btn btn-outline-danger">Cerrar sesión</a>
+    <nav>
+        <a href="index.php">Inicio</a>
+        <a href="servicios.html">Servicios</a>
+        <a href="cotizador.php">Cotizador</a>
+        <a href="seguimiento.php">Seguimiento</a>
+        <a href="taller.html">Nuestro taller</a>
+        <a href="contacto.html">Contacto</a>
+        <a href="mi_cuenta.php">Mi perfil</a>
+        <a href="logout.php">Cerrar sesión</a>
+    </nav>
+
+    <main class="perfil-contenido container">
+
+        <section class="bienvenida-perfil">
+            <h2>¡Hola, <?= htmlspecialchars($cliente["nombre"]) ?>!</h2>
+            <p class="mb-0">
+                Bienvenido a tu perfil. Aquí puedes consultar tus datos
+                y revisar el estado de tus solicitudes.
+            </p>
+        </section>
+
+        <div class="row g-4">
+
+            <div class="col-12 col-lg-6">
+                <section class="tarjeta-perfil">
+                    <h3>Mis datos personales</h3>
+
+                    <div class="dato-perfil">
+                        <strong>Nombre completo</strong>
+                        <span><?= htmlspecialchars($cliente["nombre"]) ?></span>
+                    </div>
+
+                    <div class="dato-perfil">
+                        <strong>Número de teléfono</strong>
+                        <span><?= htmlspecialchars($cliente["telefono"]) ?></span>
+                    </div>
+
+                    <div class="dato-perfil">
+                        <strong>Nombre de usuario</strong>
+                        <span><?= htmlspecialchars($_SESSION["usuario"]) ?></span>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <section class="tarjeta-perfil">
+                    <h3>Mi actividad</h3>
+
+                    <div class="dato-perfil">
+                        <strong>Total de solicitudes</strong>
+                        <span><?= count($cotizaciones) ?></span>
+                    </div>
+
+                    <div class="dato-perfil">
+                        <strong>Acceso a cotizaciones</strong>
+                        <span>Disponible</span>
+                    </div>
+
+                    <div class="dato-perfil">
+                        <strong>Tipo de cuenta</strong>
+                        <span>Cliente</span>
+                    </div>
+                </section>
+            </div>
+
         </div>
 
-        <div class="card p-4 mb-4">
-            <h3>Mis datos</h3>
+        <section class="titulo-cotizaciones">
+            <h2>Mis cotizaciones</h2>
+            <p>Consulta las solicitudes que has realizado en el taller.</p>
+        </section>
 
-            <p><strong>Nombre:</strong>
-                <?= htmlspecialchars($cliente["nombre"]) ?>
-            </p>
+        <?php if (count($cotizaciones) > 0): ?>
 
-            <p><strong>Teléfono:</strong>
-                <?= htmlspecialchars($cliente["telefono"]) ?>
-            </p>
+            <?php foreach ($cotizaciones as $cotizacion): ?>
 
-            <p><strong>Usuario:</strong>
-                <?= htmlspecialchars($_SESSION["usuario"]) ?>
-            </p>
-        </div>
+                <article class="cotizacion-perfil">
 
-        <div class="card p-4">
-            <h3>Mis cotizaciones</h3>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 
-            <?php if (count($cotizaciones) > 0): ?>
-
-                <?php foreach ($cotizaciones as $cotizacion): ?>
-
-                    <div class="border rounded p-3 mb-3">
-
-                        <h5>
-                            Folio:
+                        <span class="folio-perfil">
                             <?= htmlspecialchars($cotizacion["folio"]) ?>
-                        </h5>
+                        </span>
 
-                        <p><strong>Vehículo:</strong>
-                            <?= htmlspecialchars($cotizacion["marca_modelo"]) ?>
-                            (<?= htmlspecialchars($cotizacion["anio"]) ?>)
-                        </p>
-
-                        <p><strong>Placas:</strong>
-                            <?= htmlspecialchars($cotizacion["placas"] ?? "No registradas") ?>
-                        </p>
-
-                        <p><strong>Servicio:</strong>
-                            <?= htmlspecialchars($cotizacion["servicio"]) ?>
-                        </p>
-
-                        <p><strong>Descripción:</strong>
-                            <?= htmlspecialchars($cotizacion["descripcion"]) ?>
-                        </p>
-
-                        <p><strong>Fecha solicitada:</strong>
-                            <?= htmlspecialchars($cotizacion["fecha_preferida"] ?? "Sin fecha") ?>
-                        </p>
-
-                        <p><strong>Estado:</strong>
-                            <span class="badge bg-primary">
-                                <?= htmlspecialchars($cotizacion["estado"]) ?>
-                            </span>
-                        </p>
+                        <span class="estado-perfil">
+                            <?= htmlspecialchars($cotizacion["estado"]) ?>
+                        </span>
 
                     </div>
 
-                <?php endforeach; ?>
+                    <div class="row g-3">
 
-            <?php else: ?>
+                        <div class="col-12 col-md-6">
+                            <strong>Vehículo</strong>
+                            <p class="mb-0">
+                                <?= htmlspecialchars($cotizacion["marca_modelo"]) ?>
+                                (<?= htmlspecialchars($cotizacion["anio"]) ?>)
+                            </p>
+                        </div>
 
-                <p>Aún no tienes cotizaciones registradas.</p>
+                        <div class="col-12 col-md-6">
+                            <strong>Placas</strong>
+                            <p class="mb-0">
+                                <?= htmlspecialchars($cotizacion["placas"] ?? "No registradas") ?>
+                            </p>
+                        </div>
 
-            <?php endif; ?>
+                        <div class="col-12 col-md-6">
+                            <strong>Servicio solicitado</strong>
+                            <p class="mb-0">
+                                <?= htmlspecialchars($cotizacion["servicio"]) ?>
+                            </p>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <strong>Fecha preferida</strong>
+                            <p class="mb-0">
+                                <?= htmlspecialchars($cotizacion["fecha_preferida"] ?? "Sin fecha") ?>
+                            </p>
+                        </div>
+
+                        <div class="col-12">
+                            <strong>Descripción</strong>
+                            <p class="mb-0">
+                                <?= htmlspecialchars($cotizacion["descripcion"]) ?>
+                            </p>
+                        </div>
+
+                        <div class="col-12">
+                            <strong>Fecha de solicitud</strong>
+                            <p class="mb-0">
+                                <?= htmlspecialchars($cotizacion["fecha_solicitud"]) ?>
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="mt-3">
+                        <a href="seguimiento.php" class="btn btn-outline-dark">
+                            Consultar seguimiento
+                        </a>
+                    </div>
+
+                </article>
+
+            <?php endforeach; ?>
+
+        <?php else: ?>
+
+            <div class="sin-cotizaciones">
+                <h4>Aún no tienes cotizaciones</h4>
+                <p>
+                    Cuando solicites un servicio, podrás consultar
+                    aquí toda la información.
+                </p>
+                <a href="cotizador.php" class="btn btn-dark">
+                    Solicitar cotización
+                </a>
+            </div>
+
+        <?php endif; ?>
+
+        <div class="acciones-perfil">
+            <a href="cotizador.php" class="btn btn-dark">
+                Nueva cotización
+            </a>
+
+            <a href="index.php" class="btn btn-outline-secondary">
+                Volver al inicio
+            </a>
         </div>
 
-        <div class="mt-4">
-            <a href="index.php" class="btn btn-secondary">Volver al inicio</a>
-            <a href="cotizador.php" class="btn btn-primary">Solicitar cotización</a>
-        </div>
+    </main>
 
-    </div>
+    <footer>
+        <p>
+            &copy; 2026 Taller Mecánico EDR.
+            Todos los derechos reservados.
+        </p>
+
+        <p>Pasión por la mecánica, compromiso con las personas.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

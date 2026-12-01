@@ -8,7 +8,7 @@ if (!isset($_SESSION["id_usuario"])) {
     exit;
 }
 
-// Verificar que el usuario tenga permisos de administrador
+// Verificar que sea administrador
 $sql = "SELECT tipo_usuario
         FROM usuarios
         WHERE id_usuario = :id";
@@ -25,7 +25,7 @@ if (!$usuarioActual || $usuarioActual["tipo_usuario"] !== "admin") {
     exit;
 }
 
-// Estados disponibles para las cotizaciones
+// Estados disponibles
 $estados = [
     "Pendiente",
     "En revisión",
@@ -35,13 +35,13 @@ $estados = [
     "Finalizada"
 ];
 
-// Actualizar estado de una cotización
+// Actualizar estado
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $id = $_POST["id_cotizacion"] ?? "";
     $estado = $_POST["estado"] ?? "";
 
-    if (is_numeric($id) && in_array($estado, $estados, true)) {
+    if (ctype_digit((string)$id) && in_array($estado, $estados, true)) {
 
         $sql = "UPDATE cotizaciones
                 SET estado = :estado,
@@ -61,7 +61,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     exit;
 }
 
-// Obtener todas las cotizaciones registradas
+// Obtener cotizaciones
 $sql = "SELECT
             c.id_cotizacion,
             c.folio,
@@ -92,105 +92,217 @@ $cotizaciones = $consulta->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel administrativo | Taller EDR</title>
+
+    <title>Cotizaciones | Taller Mecánico EDR</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
     <header>
+        <img src="img/logoEDR.png" alt="Logo de Taller Mecánico EDR">
         <h1>Taller Mecánico EDR</h1>
-        <p>Panel administrativo</p>
+        <p>Pasión por la mecánica, compromiso con las personas.</p>
     </header>
 
-    <main>
-        <h2>Bienvenido, <?php echo htmlspecialchars($_SESSION["nombre"]); ?></h2>
+    <nav>
+        <a href="index.php">Inicio</a>
+        <a href="admin.php">Cotizaciones</a>
+        <a href="perfil_admin.php">Mi perfil</a>
+        <a href="logout.php">Cerrar sesión</a>
+    </nav>
 
-        <p>Solicitudes de cotización recibidas:
-            <?php echo count($cotizaciones); ?>
-        </p>
+    <main class="admin-contenido container">
 
-        <p>
-            <a href="index.html">Ver sitio web</a> |
-            <a href="logout.php">Cerrar sesión</a>
-        </p>
+        <section class="bienvenida-admin">
+            <h2>
+                ¡Bienvenido, <?= htmlspecialchars($_SESSION["nombre"]) ?>!
+            </h2>
 
-        <h2>Cotizaciones registradas</h2>
+            <p class="mb-0">
+                Desde aquí puedes consultar las solicitudes y actualizar
+                el estado de las cotizaciones de tus clientes.
+            </p>
+        </section>
+
+        <section class="resumen-admin">
+
+            <div class="tarjeta-resumen">
+                <span>Total de cotizaciones</span>
+                <strong><?= count($cotizaciones) ?></strong>
+            </div>
+
+            <div class="tarjeta-resumen">
+                <span>Pendientes</span>
+                <strong>
+                    <?= count(array_filter($cotizaciones, function ($c) {
+                        return $c["estado"] === "Pendiente";
+                    })) ?>
+                </strong>
+            </div>
+
+            <div class="tarjeta-resumen">
+                <span>Finalizadas</span>
+                <strong>
+                    <?= count(array_filter($cotizaciones, function ($c) {
+                        return $c["estado"] === "Finalizada";
+                    })) ?>
+                </strong>
+            </div>
+
+        </section>
+
+        <section class="titulo-admin">
+            <h2>Cotizaciones registradas</h2>
+            <p>Consulta la información y administra las solicitudes recibidas.</p>
+        </section>
 
         <?php if (count($cotizaciones) > 0): ?>
 
             <?php foreach ($cotizaciones as $c): ?>
 
-                <section>
-                    <h3>Folio: <?php echo htmlspecialchars($c["folio"]); ?></h3>
+                <article class="cotizacion-admin">
 
-                    <p><strong>Cliente:</strong>
-                        <?php echo htmlspecialchars($c["cliente"]); ?>
-                    </p>
+                    <div class="encabezado-cotizacion-admin">
+                        <div>
+                            <span class="etiqueta-admin">Folio de cotización</span>
+                            <h3><?= htmlspecialchars($c["folio"]) ?></h3>
+                        </div>
 
-                    <p><strong>Teléfono:</strong>
-                        <?php echo htmlspecialchars($c["telefono"]); ?>
-                    </p>
+                        <span class="estado-admin">
+                            <?= htmlspecialchars($c["estado"]) ?>
+                        </span>
+                    </div>
 
-                    <p><strong>Correo:</strong>
-                        <?php echo htmlspecialchars($c["correo"] ?? "No proporcionado"); ?>
-                    </p>
+                    <div class="row g-4">
 
-                    <p><strong>Vehículo:</strong>
-                        <?php echo htmlspecialchars($c["marca_modelo"]); ?>
-                        (<?php echo htmlspecialchars($c["anio"]); ?>)
-                    </p>
+                        <div class="col-12 col-lg-6">
+                            <h4>Datos del cliente</h4>
 
-                    <p><strong>Placas:</strong>
-                        <?php echo htmlspecialchars($c["placas"] ?? "No proporcionadas"); ?>
-                    </p>
+                            <p>
+                                <strong>Nombre:</strong>
+                                <?= htmlspecialchars($c["cliente"]) ?>
+                            </p>
 
-                    <p><strong>Servicio:</strong>
-                        <?php echo htmlspecialchars($c["servicio"]); ?>
-                    </p>
+                            <p>
+                                <strong>Teléfono:</strong>
+                                <?= htmlspecialchars($c["telefono"]) ?>
+                            </p>
 
-                    <p><strong>Descripción:</strong>
-                        <?php echo htmlspecialchars($c["descripcion"]); ?>
-                    </p>
+                            <p>
+                                <strong>Correo:</strong>
+                                <?= htmlspecialchars($c["correo"] ?? "No proporcionado") ?>
+                            </p>
+                        </div>
 
-                    <p><strong>Fecha preferida:</strong>
-                        <?php echo htmlspecialchars($c["fecha_preferida"] ?? "Sin especificar"); ?>
-                    </p>
+                        <div class="col-12 col-lg-6">
+                            <h4>Datos del vehículo</h4>
 
-                    <p><strong>Estado actual:</strong>
-                        <?php echo htmlspecialchars($c["estado"]); ?>
-                    </p>
+                            <p>
+                                <strong>Vehículo:</strong>
+                                <?= htmlspecialchars($c["marca_modelo"]) ?>
+                                (<?= htmlspecialchars($c["anio"]) ?>)
+                            </p>
 
-                    <form method="POST">
-                        <input type="hidden" name="id_cotizacion"
-                               value="<?php echo $c["id_cotizacion"]; ?>">
+                            <p>
+                                <strong>Placas:</strong>
+                                <?= htmlspecialchars($c["placas"] ?? "No proporcionadas") ?>
+                            </p>
+                        </div>
 
-                        <label>Actualizar estado:</label>
+                        <div class="col-12">
+                            <h4>Información del servicio</h4>
 
-                        <select name="estado">
-                            <?php foreach ($estados as $estado): ?>
-                                <option value="<?php echo htmlspecialchars($estado); ?>"
-                                    <?php echo $c["estado"] === $estado ? "selected" : ""; ?>>
-                                    <?php echo htmlspecialchars($estado); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                            <p>
+                                <strong>Servicio:</strong>
+                                <?= htmlspecialchars($c["servicio"]) ?>
+                            </p>
 
-                        <button type="submit">Guardar cambios</button>
+                            <p>
+                                <strong>Descripción:</strong>
+                                <?= nl2br(htmlspecialchars($c["descripcion"])) ?>
+                            </p>
+
+                            <p>
+                                <strong>Fecha preferida:</strong>
+                                <?= htmlspecialchars($c["fecha_preferida"] ?? "Sin especificar") ?>
+                            </p>
+
+                            <p>
+                                <strong>Fecha de solicitud:</strong>
+                                <?= htmlspecialchars($c["fecha_solicitud"]) ?>
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <form method="POST" class="formulario-estado-admin">
+
+                        <input
+                            type="hidden"
+                            name="id_cotizacion"
+                            value="<?= $c["id_cotizacion"] ?>"
+                        >
+
+                        <div class="flex-grow-1">
+                            <label for="estado-<?= $c["id_cotizacion"] ?>">
+                                Actualizar estado
+                            </label>
+
+                            <select
+                                name="estado"
+                                id="estado-<?= $c["id_cotizacion"] ?>"
+                                class="form-select"
+                            >
+                                <?php foreach ($estados as $estado): ?>
+
+                                    <option
+                                        value="<?= htmlspecialchars($estado) ?>"
+                                        <?= $c["estado"] === $estado ? "selected" : "" ?>
+                                    >
+                                        <?= htmlspecialchars($estado) ?>
+                                    </option>
+
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-dark">
+                            Guardar cambios
+                        </button>
+
                     </form>
 
-                    <hr>
-
-                </section>
+                </article>
 
             <?php endforeach; ?>
 
         <?php else: ?>
 
-            <p>Aún no hay cotizaciones registradas.</p>
+            <div class="sin-cotizaciones-admin">
+                <h3>Aún no hay cotizaciones registradas</h3>
+                <p>Cuando un cliente solicite un servicio, aparecerá aquí.</p>
+            </div>
 
         <?php endif; ?>
 
     </main>
+
+    <footer>
+        <p>
+            &copy; 2026 Taller Mecánico EDR.
+            Todos los derechos reservados.
+        </p>
+
+        <p>Pasión por la mecánica, compromiso con las personas.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

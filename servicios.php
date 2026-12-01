@@ -1,3 +1,16 @@
+<?php
+session_start();
+
+$sesionIniciada = isset($_SESSION["id_usuario"]);
+$tipoUsuario = $_SESSION["tipo_usuario"] ?? "";
+
+// Restringir el acceso al administrador
+if ($sesionIniciada && $tipoUsuario === "admin") {
+    header("Location: admin.php");
+    exit;
+}
+?>
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,16 +20,9 @@
 
     <title>Servicios | Taller Mecánico EDR</title>
 
-    <!-- Uso Bootstrap para adaptar mi página a diferentes pantallas -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
 </head>
@@ -30,12 +36,45 @@
     </header>
 
     <nav>
-        <a href="index.html">Inicio</a>
-        <a href="servicios.html">Servicios</a>
-        <a href="cotizador.html">Cotizador</a>
-        <a href="seguimiento.html">Seguimiento</a>
+        <a href="index.php">Inicio</a>
+        <a href="servicios.php">Servicios</a>
+        <a href="cotizador.php">Cotizador</a>
+        <a href="seguimiento.php">Seguimiento</a>
         <a href="taller.html">Nuestro taller</a>
         <a href="contacto.html">Contacto</a>
+
+        <?php if ($sesionIniciada && $tipoUsuario === "cliente"): ?>
+
+            <div class="dropdown nav-cuenta">
+                <button
+                    class="btn dropdown-toggle boton-cuenta"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                >
+                    Mi perfil
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a class="dropdown-item" href="mi_cuenta.php">
+                            Ver mi perfil
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="logout.php">
+                            Cerrar sesión
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+        <?php else: ?>
+
+            <a href="login.php">Iniciar sesión</a>
+            <a href="registro.php">Registrarse</a>
+
+        <?php endif; ?>
     </nav>
 
     <main>
@@ -151,7 +190,7 @@
             <div class="container">
                 <h2>¿Necesitas revisar tu automóvil?</h2>
                 <p>Cuéntanos qué necesita tu vehículo y solicita una cotización.</p>
-                <a href="cotizador.html">Solicitar cotización</a>
+                <a href="cotizador.php">Solicitar cotización</a>
             </div>
         </section>
 

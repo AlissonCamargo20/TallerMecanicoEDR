@@ -34,6 +34,7 @@ $mensaje = "";
 $folioGenerado = "";
 $solicitudGuardada = false;
 
+// Procesar cotización
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $vehiculo = trim($_POST["vehiculo"] ?? "");
@@ -113,15 +114,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <title>Cotizador | Taller Mecánico EDR</title>
 
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
 </head>
@@ -136,13 +131,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <nav>
         <a href="index.php">Inicio</a>
-        <a href="servicios.html">Servicios</a>
+        <a href="servicios.php">Servicios</a>
         <a href="cotizador.php">Cotizador</a>
         <a href="seguimiento.php">Seguimiento</a>
-        <a href="taller.html">Nuestro taller</a>
-        <a href="contacto.html">Contacto</a>
-        <a href="mi_cuenta.php">Mi perfil</a>
-        <a href="logout.php">Cerrar sesión</a>
+        <a href="taller.php">Nuestro taller</a>
+        <a href="contacto.php">Contacto</a>
+
+        <div class="dropdown nav-cuenta">
+            <button class="btn dropdown-toggle boton-cuenta"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                Mi perfil
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item" href="mi_cuenta.php">
+                        Ver mi perfil
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="logout.php">
+                        Cerrar sesión
+                    </a>
+                </li>
+            </ul>
+        </div>
     </nav>
 
     <main>
@@ -182,6 +197,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 <div class="formulario-cotizador col-12 col-lg-6">
                     <h2>Datos de tu vehículo</h2>
+
                     <p>
                         Completa el formulario con la información necesaria
                         para solicitar tu cotización.
@@ -239,6 +255,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             <label for="servicio">Servicio que necesitas</label>
                             <select id="servicio" name="servicio" required>
                                 <option value="">Selecciona un servicio</option>
+
                                 <?php
                                 $servicios = [
                                     "Mecánica general",
@@ -259,6 +276,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                         <?= htmlspecialchars($opcion) ?>
                                     </option>
                                 <?php endforeach; ?>
+
                             </select>
                         </div>
 
